@@ -1,6 +1,4 @@
 import 'package:flutter/material.dart';
-import 'core/constants/app_constants.dart';
-import 'core/theme/app_theme.dart';
 import 'core/widgets/rpp_flag_background.dart';
 
 void main() {
@@ -11,12 +9,27 @@ void main() {
 class RppKamalbazarApp extends StatelessWidget {
   const RppKamalbazarApp({super.key});
 
+  static const Color primaryRed = Color(0xFFD32F2F);
+  static const Color primaryNavy = Color(0xFF0D47A1);
+
   @override
   Widget build(BuildContext context) {
     return MaterialApp(
-      title: AppConstants.appName,
+      title: 'राप्रपा कमलबजार-६ प्रवास सम्पर्क समिति',
       debugShowCheckedModeBanner: false,
-      theme: AppTheme.lightTheme,
+      theme: ThemeData(
+        useMaterial3: true,
+        colorScheme: ColorScheme.fromSeed(
+          seedColor: primaryNavy,
+          primary: primaryNavy,
+          secondary: primaryRed,
+        ),
+        appBarTheme: const AppBarTheme(
+          backgroundColor: primaryNavy,
+          foregroundColor: Colors.white,
+          centerTitle: true,
+        ),
+      ),
       home: const RppWelcomeHomeScreen(),
     );
   }
@@ -29,8 +42,7 @@ class RppWelcomeHomeScreen extends StatelessWidget {
   Widget build(BuildContext context) {
     return Scaffold(
       appBar: AppBar(
-        title: const Text(AppConstants.appShortName),
-        centerTitle: true,
+        title: const Text('राप्रपा कमलबजार-६'),
       ),
       body: RppFlagBackground(
         child: SafeArea(
@@ -47,11 +59,11 @@ class RppWelcomeHomeScreen extends StatelessWidget {
                       vertical: 8,
                     ),
                     decoration: BoxDecoration(
-                      color: AppTheme.primaryRed,
+                      color: RppKamalbazarApp.primaryRed,
                       borderRadius: BorderRadius.circular(24),
                     ),
                     child: const Text(
-                      AppConstants.greetingText,
+                      'जय राष्ट्रवाद ! 🇳🇵',
                       style: TextStyle(
                         color: Colors.white,
                         fontWeight: FontWeight.bold,
@@ -67,7 +79,7 @@ class RppWelcomeHomeScreen extends StatelessWidget {
                     shape: RoundedRectangleBorder(
                       borderRadius: BorderRadius.circular(16),
                       side: const BorderSide(
-                        color: AppTheme.primaryNavy,
+                        color: RppKamalbazarApp.primaryNavy,
                         width: 1.5,
                       ),
                     ),
@@ -76,25 +88,25 @@ class RppWelcomeHomeScreen extends StatelessWidget {
                       child: Column(
                         children: [
                           Text(
-                            AppConstants.partyName,
+                            'राष्ट्रिय प्रजातन्त्र पार्टी (राप्रपा)',
                             textAlign: TextAlign.center,
                             style: Theme.of(context)
                                 .textTheme
                                 .headlineSmall
                                 ?.copyWith(
-                                  color: AppTheme.primaryNavy,
+                                  color: RppKamalbazarApp.primaryNavy,
                                   fontWeight: FontWeight.bold,
                                 ),
                           ),
                           const SizedBox(height: 8),
                           Text(
-                            AppConstants.committeeName,
+                            'कमलबजार नगरपालिका वडा नं. ६ प्रवास सम्पर्क समिति',
                             textAlign: TextAlign.center,
                             style: Theme.of(context)
                                 .textTheme
                                 .titleMedium
                                 ?.copyWith(
-                                  color: AppTheme.primaryRed,
+                                  color: RppKamalbazarApp.primaryRed,
                                   fontWeight: FontWeight.w600,
                                 ),
                           ),
