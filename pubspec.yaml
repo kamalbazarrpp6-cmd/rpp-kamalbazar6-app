@@ -1,0 +1,43 @@
+name: rpp_kamalbazar6_app
+description: "राष्ट्रिय प्रजातन्त्र पार्टी, कमल बजार नगरपालिका वडा नं. ६ प्रवास सम्पर्क समितिको आधिकारिक मोबाइल एप्लिकेसन।"
+publish_to: 'none'
+
+version: 1.0.0+1
+
+environment:
+  sdk: '>=3.2.0 <4.0.0'
+
+dependencies:
+  flutter:
+    sdk: flutter
+
+  # UI & Icons
+  cupertino_icons: ^1.0.8
+  google_fonts: ^6.2.1
+  flutter_svg: ^2.0.10+1
+
+  # State Management & Dependency Injection (Clean Architecture)
+  flutter_bloc: ^8.1.5
+  equatable: ^2.0.5
+  get_it: ^7.7.0
+  dartz: ^0.10.1
+
+  # Backend & Database (0 Budget Free Tier - Supabase)
+  supabase_flutter: ^2.5.6
+
+  # 24x7 Audio/Video Calling & Saturday Virtual Meetings (Jitsi Meet)
+  jitsi_meet_flutter_sdk: ^10.1.0
+
+  # Local Storage, Utilities & File Handling
+  shared_preferences: ^2.2.3
+  intl: ^0.19.0
+  image_picker: ^1.1.2
+  url_launcher: ^6.3.0
+
+dev_dependencies:
+  flutter_test:
+    sdk: flutter
+  flutter_lints: ^3.0.2
+
+flutter:
+  uses-material-design: true
