@@ -24,12 +24,29 @@ jobs:
         with:
           channel: 'stable'
 
-      - name: Generate Android Platform Files & Fix Manifest Conflict
+      - name: Generate Android Platform Files & Configure Release Build
         run: |
           flutter create --platforms=android .
           sed -i 's/<manifest xmlns:android="http:\/\/schemas.android.com\/apk\/res\/android">/<manifest xmlns:android="http:\/\/schemas.android.com\/apk\/res\/android" xmlns:tools="http:\/\/schemas.android.com\/tools">/' android/app/src/main/AndroidManifest.xml
           sed -i 's/android:label="rpp_kamalbazar6_app"/android:label="RPP Kamalbazar-6" tools:replace="android:label"/' android/app/src/main/AndroidManifest.xml
-          printf '\nandroid {\n    lint {\n        checkReleaseBuilds = false\n        abortOnError = false\n    }\n}\n' >> android/app/build.gradle.kts
+          cat << 'EOF' >> android/app/build.gradle.kts
+
+          android {
+              defaultConfig {
+                  minSdk = 24
+              }
+              lint {
+                  checkReleaseBuilds = false
+                  abortOnError = false
+              }
+              buildTypes {
+                  getByName("release") {
+                      isMinifyEnabled = false
+                      isShrinkResources = false
+                  }
+              }
+          }
+          EOF
           flutter pub get
 
       - name: Build Release APK
