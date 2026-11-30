@@ -24,9 +24,11 @@ jobs:
         with:
           channel: 'stable'
 
-      - name: Generate Android Platform Files & Get Dependencies
+      - name: Generate Android Platform Files & Fix Manifest Conflict
         run: |
           flutter create --platforms=android .
+          sed -i 's/<manifest xmlns:android="http:\/\/schemas.android.com\/apk\/res\/android">/<manifest xmlns:android="http:\/\/schemas.android.com\/apk\/res\/android" xmlns:tools="http:\/\/schemas.android.com\/tools">/' android/app/src/main/AndroidManifest.xml
+          sed -i 's/android:label="rpp_kamalbazar6_app"/android:label="RPP Kamalbazar-6" tools:replace="android:label"/' android/app/src/main/AndroidManifest.xml
           flutter pub get
 
       - name: Build Release APK
