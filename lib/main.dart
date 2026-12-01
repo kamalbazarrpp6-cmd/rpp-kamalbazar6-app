@@ -1,4 +1,6 @@
+import 'dart:io';
 import 'package:flutter/material.dart';
+import 'package:image_picker/image_picker.dart';
 import 'core/widgets/rpp_flag_background.dart';
 
 void main() {
@@ -61,7 +63,8 @@ class _CommunityPost {
   final String time;
   final String content;
   final String mediaType;
-  final String mediaLabel;
+  final String filePath;
+  final String fileName;
   int likes;
   bool isLiked;
 
@@ -71,7 +74,8 @@ class _CommunityPost {
     required this.time,
     required this.content,
     required this.mediaType,
-    required this.mediaLabel,
+    this.filePath = '',
+    this.fileName = '',
     this.likes = 0,
     this.isLiked = false,
   });
@@ -274,7 +278,7 @@ class RppWelcomeHomeScreen extends StatelessWidget {
                     crossAxisCount: 2,
                     crossAxisSpacing: 12,
                     mainAxisSpacing: 12,
-                    childAspectRatio: 1.05,
+                    childAspectRatio: 0.96,
                   ),
                   itemBuilder: (context, index) {
                     final _MenuItem item = _menuItems[index];
@@ -319,16 +323,16 @@ class RppWelcomeHomeScreen extends StatelessWidget {
                             mainAxisAlignment: MainAxisAlignment.center,
                             children: [
                               CircleAvatar(
-                                radius: 24,
+                                radius: 23,
                                 backgroundColor:
                                     item.color.withValues(alpha: 0.12),
                                 child: Icon(
                                   item.icon,
                                   color: item.color,
-                                  size: 28,
+                                  size: 26,
                                 ),
                               ),
-                              const SizedBox(height: 10),
+                              const SizedBox(height: 8),
                               Text(
                                 item.title,
                                 textAlign: TextAlign.center,
@@ -336,7 +340,7 @@ class RppWelcomeHomeScreen extends StatelessWidget {
                                 overflow: TextOverflow.ellipsis,
                                 style: TextStyle(
                                   fontWeight: FontWeight.bold,
-                                  fontSize: 14,
+                                  fontSize: 13.5,
                                   color: item.color,
                                 ),
                               ),
@@ -347,7 +351,7 @@ class RppWelcomeHomeScreen extends StatelessWidget {
                                 maxLines: 2,
                                 overflow: TextOverflow.ellipsis,
                                 style: const TextStyle(
-                                  fontSize: 11.5,
+                                  fontSize: 11,
                                   color: Colors.black54,
                                 ),
                               ),
@@ -376,8 +380,11 @@ class CommunityForumScreen extends StatefulWidget {
 
 class _CommunityForumScreenState extends State<CommunityForumScreen> {
   final TextEditingController _textController = TextEditingController();
+  final ImagePicker _picker = ImagePicker();
+
   String _selectedMediaType = 'text';
-  String _selectedDuration = '१ मिनेट (सर्ट भिडियो)';
+  String _pickedFilePath = '';
+  String _pickedFileName = '';
 
   final List _posts = [
     _CommunityPost(
@@ -385,29 +392,75 @@ class _CommunityForumScreenState extends State<CommunityForumScreen> {
       role: 'आधिकारिक सूचना',
       time: 'अहिले भर्खरै',
       content:
-          'जय राष्ट्रवाद ! देश तथा विदेशमा रहनुभएका कमलबजार-६ का सम्पूर्ण सदस्यहरूले यहाँ आफ्ना विचार, तस्बिर तथा ५ मिनेटसम्मका सन्देशमूलक भिडियोहरू साझा गर्न सक्नुहुनेछ।',
+          'जय राष्ट्रवाद ! देश तथा विदेशमा रहनुभएका कमलबजार-६ का सम्पूर्ण सदस्यहरूले यहाँ आफ्ना मनका विचार, ग्यालरीका तस्बिर तथा सर्टदेखि ५ मिनेटसम्मका भिडियोहरू साझा गर्न सक्नुहुनेछ।',
       mediaType: 'text',
-      mediaLabel: '',
       likes: 12,
     ),
   ];
+
+  Future _pickImageFromGallery() async {
+    try {
+      final XFile? image = await _picker.pickImage(
+        source: ImageSource.gallery,
+        imageQuality: 85,
+      );
+      if (image != null) {
+        setState(() {
+          _selectedMediaType = 'photo';
+          _pickedFilePath = image.path;
+          _pickedFileName = image.name;
+        });
+      }
+    } catch (e) {
+      if (!mounted) return;
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(
+          content: Text('ग्यालरीबाट तस्बिर छान्न अनुमति आवश्यक छ।'),
+        ),
+      );
+    }
+  }
+
+  Future _pickVideoFromGallery() async {
+    try {
+      final XFile? video = await _picker.pickVideo(
+        source: ImageSource.gallery,
+        maxDuration: const Duration(minutes: 5),
+      );
+      if (video != null) {
+        setState(() {
+          _selectedMediaType = 'video';
+          _pickedFilePath = video.path;
+          _pickedFileName = video.name;
+        });
+      }
+    } catch (e) {
+      if (!mounted) return;
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(
+          content: Text('ग्यालरीबाट भिडियो छान्न सकिएन (अधिकतम ५ मिनेट सीमा)।'),
+        ),
+      );
+    }
+  }
+
+  void _clearSelectedMedia() {
+    setState(() {
+      _selectedMediaType = 'text';
+      _pickedFilePath = '';
+      _pickedFileName = '';
+    });
+  }
 
   void _publishPost() {
     final String text = _textController.text.trim();
     if (text.isEmpty && _selectedMediaType == 'text') {
       ScaffoldMessenger.of(context).showSnackBar(
         const SnackBar(
-          content: Text('कृपया पहिले केही विचार लेख्नुहोस् वा फोटो/भिडियो छान्नुहोस्।'),
+          content: Text('कृपया पहिले केही लेख्नुहोस् वा ग्यालरीबाट फोटो/भिडियो छान्नुहोस्।'),
         ),
       );
       return;
-    }
-
-    String label = '';
-    if (_selectedMediaType == 'photo') {
-      label = 'संलग्न तस्बिर (Photo Attachment)';
-    } else if (_selectedMediaType == 'video') {
-      label = 'संलग्न भिडियो ($_selectedDuration — अधिकतम ५ मिनेट सीमा)';
     }
 
     setState(() {
@@ -417,20 +470,23 @@ class _CommunityForumScreenState extends State<CommunityForumScreen> {
           author: 'समिति सदस्य',
           role: 'कमलबजार-६ प्रवास समिति',
           time: 'भर्खरै',
-          content: text.isEmpty ? 'नयाँ मिडिया पोस्ट साझा गरिएको छ।' : text,
+          content: text,
           mediaType: _selectedMediaType,
-          mediaLabel: label,
+          filePath: _pickedFilePath,
+          fileName: _pickedFileName,
           likes: 1,
           isLiked: true,
         ),
       );
       _textController.clear();
       _selectedMediaType = 'text';
+      _pickedFilePath = '';
+      _pickedFileName = '';
     });
 
     ScaffoldMessenger.of(context).showSnackBar(
       const SnackBar(
-        content: Text('तपाईंको पोस्ट सफलतापूर्वक समुदाय मञ्चमा प्रकाशित भयो !'),
+        content: Text('तपाईंको पोस्ट सफलतापूर्वक प्रकाशित भयो !'),
       ),
     );
   }
@@ -452,7 +508,7 @@ class _CommunityForumScreenState extends State<CommunityForumScreen> {
         child: ListView(
           padding: const EdgeInsets.all(14.0),
           children: [
-            // एउटै बक्समा लेख्ने, फोटो र ५ मिनेटसम्मको भिडियो छान्ने व्यवस्था
+            // एउटै बक्समा लेख्ने, ग्यालरीबाट तस्बिर र ५ मिनेटसम्मको भिडियो छान्ने व्यवस्था
             Card(
               elevation: 3,
               color: Colors.white,
@@ -494,16 +550,9 @@ class _CommunityForumScreenState extends State<CommunityForumScreen> {
                       children: [
                         Expanded(
                           child: OutlinedButton.icon(
-                            onPressed: () {
-                              setState(() {
-                                _selectedMediaType =
-                                    _selectedMediaType == 'photo'
-                                        ? 'text'
-                                        : 'photo';
-                              });
-                            },
+                            onPressed: _pickImageFromGallery,
                             icon: const Icon(Icons.photo_library_rounded),
-                            label: const Text('तस्बिर'),
+                            label: const Text('तस्बिर छान्नुहोस्'),
                             style: OutlinedButton.styleFrom(
                               foregroundColor: _selectedMediaType == 'photo'
                                   ? Colors.white
@@ -517,14 +566,7 @@ class _CommunityForumScreenState extends State<CommunityForumScreen> {
                         const SizedBox(width: 10),
                         Expanded(
                           child: OutlinedButton.icon(
-                            onPressed: () {
-                              setState(() {
-                                _selectedMediaType =
-                                    _selectedMediaType == 'video'
-                                        ? 'text'
-                                        : 'video';
-                              });
-                            },
+                            onPressed: _pickVideoFromGallery,
                             icon: const Icon(Icons.videocam_rounded),
                             label: const Text('भिडियो (५ मि.)'),
                             style: OutlinedButton.styleFrom(
@@ -539,75 +581,92 @@ class _CommunityForumScreenState extends State<CommunityForumScreen> {
                         ),
                       ],
                     ),
-                    if (_selectedMediaType == 'photo') ...[
+
+                    // छानिएको वास्तविक तस्बिरको प्रिभ्यू
+                    if (_selectedMediaType == 'photo' &&
+                        _pickedFilePath.isNotEmpty) ...[
                       const SizedBox(height: 10),
-                      Container(
-                        padding: const EdgeInsets.all(10),
-                        decoration: BoxDecoration(
-                          color: RppKamalbazarApp.primaryNavy
-                              .withValues(alpha: 0.08),
-                          borderRadius: BorderRadius.circular(10),
-                        ),
-                        child: const Row(
-                          children: [
-                            Icon(Icons.image,
-                                color: RppKamalbazarApp.primaryNavy),
-                            SizedBox(width: 8),
-                            Expanded(
-                              child: Text(
-                                'तस्बिर मोड छानिएको छ (ग्यालरीबाट फोटो संलग्न गर्न तयार)',
-                                style: TextStyle(fontSize: 13),
+                      Stack(
+                        children: [
+                          ClipRRect(
+                            borderRadius: BorderRadius.circular(12),
+                            child: Image.file(
+                              File(_pickedFilePath),
+                              height: 190,
+                              width: double.infinity,
+                              fit: BoxFit.cover,
+                            ),
+                          ),
+                          Positioned(
+                            top: 6,
+                            right: 6,
+                            child: CircleAvatar(
+                              radius: 16,
+                              backgroundColor: Colors.black87,
+                              child: IconButton(
+                                padding: EdgeInsets.zero,
+                                icon: const Icon(Icons.close,
+                                    size: 18, color: Colors.white),
+                                onPressed: _clearSelectedMedia,
                               ),
                             ),
-                          ],
-                        ),
+                          ),
+                        ],
                       ),
                     ],
-                    if (_selectedMediaType == 'video') ...[
+
+                    // छानिएको भिडियोको जानकारी कार्ड
+                    if (_selectedMediaType == 'video' &&
+                        _pickedFilePath.isNotEmpty) ...[
                       const SizedBox(height: 10),
                       Container(
-                        padding: const EdgeInsets.all(10),
+                        padding: const EdgeInsets.all(12),
                         decoration: BoxDecoration(
                           color: RppKamalbazarApp.primaryRed
-                              .withValues(alpha: 0.08),
-                          borderRadius: BorderRadius.circular(10),
+                              .withValues(alpha: 0.1),
+                          borderRadius: BorderRadius.circular(12),
+                          border: Border.all(
+                            color: RppKamalbazarApp.primaryRed,
+                          ),
                         ),
-                        child: Column(
-                          crossAxisAlignment: CrossAxisAlignment.start,
+                        child: Row(
                           children: [
-                            const Text(
-                              'भिडियो लम्बाइ छान्नुहोस् (अधिकतम ५ मिनेट मात्र):',
-                              style: TextStyle(
-                                fontWeight: FontWeight.w600,
-                                fontSize: 13,
+                            const Icon(
+                              Icons.video_file_rounded,
+                              size: 34,
+                              color: RppKamalbazarApp.primaryRed,
+                            ),
+                            const SizedBox(width: 10),
+                            Expanded(
+                              child: Column(
+                                crossAxisAlignment: CrossAxisAlignment.start,
+                                children: [
+                                  const Text(
+                                    'भिडियो संलग्न भयो (अधिकतम ५ मिनेट सीमा)',
+                                    style: TextStyle(
+                                      fontWeight: FontWeight.bold,
+                                      fontSize: 13,
+                                      color: RppKamalbazarApp.primaryRed,
+                                    ),
+                                  ),
+                                  Text(
+                                    _pickedFileName,
+                                    maxLines: 1,
+                                    overflow: TextOverflow.ellipsis,
+                                    style: const TextStyle(fontSize: 12),
+                                  ),
+                                ],
                               ),
                             ),
-                            const SizedBox(height: 6),
-                            Wrap(
-                              spacing: 8,
-                              children: [
-                                '३० सेकेन्ड (सर्ट)',
-                                '१ मिनेट',
-                                '३ मिनेट',
-                                '५ मिनेट (अधिकतम)',
-                              ].map((dur) {
-                                final bool selected = _selectedDuration == dur;
-                                return ChoiceChip(
-                                  label: Text(dur,
-                                      style: const TextStyle(fontSize: 12)),
-                                  selected: selected,
-                                  onSelected: (_) {
-                                    setState(() {
-                                      _selectedDuration = dur;
-                                    });
-                                  },
-                                );
-                              }).toList(),
+                            IconButton(
+                              icon: const Icon(Icons.close),
+                              onPressed: _clearSelectedMedia,
                             ),
                           ],
                         ),
                       ),
                     ],
+
                     const SizedBox(height: 12),
                     ElevatedButton.icon(
                       onPressed: _publishPost,
@@ -686,48 +745,66 @@ class _CommunityForumScreenState extends State<CommunityForumScreen> {
                           ),
                         ],
                       ),
-                      const SizedBox(height: 10),
-                      Text(
-                        item.content,
-                        style: const TextStyle(fontSize: 14.5, height: 1.45),
-                      ),
-                      if (item.mediaType != 'text') ...[
+                      if (item.content.isNotEmpty) ...[
+                        const SizedBox(height: 10),
+                        Text(
+                          item.content,
+                          style: const TextStyle(fontSize: 14.5, height: 1.45),
+                        ),
+                      ],
+                      if (item.mediaType == 'photo' &&
+                          item.filePath.isNotEmpty) ...[
+                        const SizedBox(height: 10),
+                        ClipRRect(
+                          borderRadius: BorderRadius.circular(12),
+                          child: Image.file(
+                            File(item.filePath),
+                            width: double.infinity,
+                            fit: BoxFit.cover,
+                          ),
+                        ),
+                      ],
+                      if (item.mediaType == 'video' &&
+                          item.filePath.isNotEmpty) ...[
                         const SizedBox(height: 10),
                         Container(
                           width: double.infinity,
                           padding: const EdgeInsets.all(14),
                           decoration: BoxDecoration(
-                            color: item.mediaType == 'video'
-                                ? RppKamalbazarApp.primaryRed
-                                    .withValues(alpha: 0.1)
-                                : RppKamalbazarApp.primaryNavy
-                                    .withValues(alpha: 0.1),
+                            color: RppKamalbazarApp.primaryRed
+                                .withValues(alpha: 0.1),
                             borderRadius: BorderRadius.circular(12),
                             border: Border.all(
-                              color: item.mediaType == 'video'
-                                  ? RppKamalbazarApp.primaryRed
-                                  : RppKamalbazarApp.primaryNavy,
+                              color: RppKamalbazarApp.primaryRed,
                             ),
                           ),
                           child: Row(
                             children: [
-                              Icon(
-                                item.mediaType == 'video'
-                                    ? Icons.play_circle_fill_rounded
-                                    : Icons.photo_rounded,
+                              const Icon(
+                                Icons.videocam_rounded,
                                 size: 32,
-                                color: item.mediaType == 'video'
-                                    ? RppKamalbazarApp.primaryRed
-                                    : RppKamalbazarApp.primaryNavy,
+                                color: RppKamalbazarApp.primaryRed,
                               ),
                               const SizedBox(width: 10),
                               Expanded(
-                                child: Text(
-                                  item.mediaLabel,
-                                  style: const TextStyle(
-                                    fontWeight: FontWeight.w600,
-                                    fontSize: 13.5,
-                                  ),
+                                child: Column(
+                                  crossAxisAlignment: CrossAxisAlignment.start,
+                                  children: [
+                                    const Text(
+                                      'संलग्न भिडियो पोस्ट (५ मिनेट भित्र)',
+                                      style: TextStyle(
+                                        fontWeight: FontWeight.bold,
+                                        fontSize: 13.5,
+                                        color: RppKamalbazarApp.primaryRed,
+                                      ),
+                                    ),
+                                    Text(
+                                      item.fileName,
+                                      maxLines: 1,
+                                      overflow: TextOverflow.ellipsis,
+                                      style: const TextStyle(fontSize: 12),
+                                    ),
+                                  ],
                                 ),
                               ),
                             ],
