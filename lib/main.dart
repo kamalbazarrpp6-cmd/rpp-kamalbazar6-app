@@ -1,6 +1,7 @@
 import 'dart:io';
 import 'package:flutter/material.dart';
 import 'package:image_picker/image_picker.dart';
+import 'package:video_player/video_player.dart';
 import 'core/widgets/rpp_flag_background.dart';
 
 void main() {
@@ -794,51 +795,27 @@ class _CommunityForumScreenState extends State<CommunityForumScreen> {
                     if (_selectedMediaType == 'video' &&
                         _pickedFilePath.isNotEmpty) ...[
                       const SizedBox(height: 10),
-                      Container(
-                        padding: const EdgeInsets.all(12),
-                        decoration: BoxDecoration(
-                          color: RppKamalbazarApp.primaryRed
-                              .withValues(alpha: 0.08),
-                          borderRadius: BorderRadius.circular(12),
-                          border: Border.all(
-                            color: RppKamalbazarApp.primaryRed,
+                      Stack(
+                        children: [
+                          _InlineVideoPost(
+                            key: ValueKey(_pickedFilePath),
+                            filePath: _pickedFilePath,
                           ),
-                        ),
-                        child: Row(
-                          children: [
-                            const Icon(
-                              Icons.video_file_rounded,
-                              size: 32,
-                              color: RppKamalbazarApp.primaryRed,
-                            ),
-                            const SizedBox(width: 10),
-                            Expanded(
-                              child: Column(
-                                crossAxisAlignment: CrossAxisAlignment.start,
-                                children: [
-                                  const Text(
-                                    'भिडियो संलग्न भयो (अधिकतम ५ मिनेट)',
-                                    style: TextStyle(
-                                      fontWeight: FontWeight.bold,
-                                      fontSize: 13,
-                                      color: RppKamalbazarApp.primaryRed,
-                                    ),
-                                  ),
-                                  Text(
-                                    _pickedFileName,
-                                    maxLines: 1,
-                                    overflow: TextOverflow.ellipsis,
-                                    style: const TextStyle(fontSize: 12),
-                                  ),
-                                ],
+                          Positioned(
+                            top: 8,
+                            right: 8,
+                            child: CircleAvatar(
+                              radius: 16,
+                              backgroundColor: Colors.black87,
+                              child: IconButton(
+                                padding: EdgeInsets.zero,
+                                icon: const Icon(Icons.close,
+                                    size: 18, color: Colors.white),
+                                onPressed: _clearSelectedMedia,
                               ),
                             ),
-                            IconButton(
-                              icon: const Icon(Icons.close),
-                              onPressed: _clearSelectedMedia,
-                            ),
-                          ],
-                        ),
+                          ),
+                        ],
                       ),
                     ],
                     const Divider(height: 24),
@@ -958,48 +935,9 @@ class _CommunityForumScreenState extends State<CommunityForumScreen> {
                       if (item.mediaType == 'video' &&
                           item.filePath.isNotEmpty) ...[
                         const SizedBox(height: 10),
-                        Container(
-                          width: double.infinity,
-                          padding: const EdgeInsets.all(14),
-                          decoration: BoxDecoration(
-                            color: RppKamalbazarApp.primaryRed
-                                .withValues(alpha: 0.08),
-                            borderRadius: BorderRadius.circular(12),
-                            border: Border.all(
-                              color: RppKamalbazarApp.primaryRed,
-                            ),
-                          ),
-                          child: Row(
-                            children: [
-                              const Icon(
-                                Icons.videocam_rounded,
-                                size: 32,
-                                color: RppKamalbazarApp.primaryRed,
-                              ),
-                              const SizedBox(width: 10),
-                              Expanded(
-                                child: Column(
-                                  crossAxisAlignment: CrossAxisAlignment.start,
-                                  children: [
-                                    const Text(
-                                      'संलग्न भिडियो पोस्ट (५ मिनेट भित्र)',
-                                      style: TextStyle(
-                                        fontWeight: FontWeight.bold,
-                                        fontSize: 13.5,
-                                        color: RppKamalbazarApp.primaryRed,
-                                      ),
-                                    ),
-                                    Text(
-                                      item.fileName,
-                                      maxLines: 1,
-                                      overflow: TextOverflow.ellipsis,
-                                      style: const TextStyle(fontSize: 12),
-                                    ),
-                                  ],
-                                ),
-                              ),
-                            ],
-                          ),
+                        _InlineVideoPost(
+                          key: ValueKey('post_${item.filePath}_${item.time}'),
+                          filePath: item.filePath,
                         ),
                       ],
                       const Divider(height: 20),
@@ -1036,6 +974,102 @@ class _CommunityForumScreenState extends State<CommunityForumScreen> {
                 ),
               );
             }),
+          ],
+        ),
+      ),
+    );
+  }
+}
+
+class _InlineVideoPost extends StatefulWidget {
+  final String filePath;
+
+  const _InlineVideoPost({super.key, required this.filePath});
+
+  @override
+  State<_InlineVideoPost> createState() => _InlineVideoPostState();
+}
+
+class _InlineVideoPostState extends State<_InlineVideoPost> {
+  late VideoPlayerController _controller;
+  bool _initialized = false;
+
+  @override
+  void initState() {
+    super.initState();
+    _controller = VideoPlayerController.file(File(widget.filePath))
+      ..initialize().then((_) {
+        if (mounted) {
+          setState(() {
+            _initialized = true;
+          });
+        }
+      });
+    _controller.addListener(() {
+      if (mounted) setState(() {});
+    });
+  }
+
+  @override
+  void dispose() {
+    _controller.dispose();
+    super.dispose();
+  }
+
+  void _togglePlay() {
+    if (!_initialized) return;
+    setState(() {
+      if (_controller.value.isPlaying) {
+        _controller.pause();
+      } else {
+        _controller.play();
+      }
+    });
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    if (!_initialized) {
+      return Container(
+        height: 200,
+        width: double.infinity,
+        decoration: BoxDecoration(
+          color: Colors.black87,
+          borderRadius: BorderRadius.circular(12),
+        ),
+        child: const Center(
+          child: CircularProgressIndicator(color: Colors.white),
+        ),
+      );
+    }
+
+    final bool isPlaying = _controller.value.isPlaying;
+    return ClipRRect(
+      borderRadius: BorderRadius.circular(12),
+      child: GestureDetector(
+        onTap: _togglePlay,
+        child: Stack(
+          alignment: Alignment.center,
+          children: [
+            AspectRatio(
+              aspectRatio: _controller.value.aspectRatio > 0
+                  ? _controller.value.aspectRatio
+                  : 16 / 9,
+              child: VideoPlayer(_controller),
+            ),
+            if (!isPlaying)
+              Container(
+                padding: const EdgeInsets.all(14),
+                decoration: const BoxDecoration(
+                  color: Colors.black54,
+                  shape: BoxShape.circle,
+                ),
+                child: const Icon(
+                  Icons.play_arrow_rounded,
+                  color: Colors.white,
+                  size: 42,
+                ),
+              ),
           ],
         ),
       ),
