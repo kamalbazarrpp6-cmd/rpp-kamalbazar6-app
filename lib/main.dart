@@ -15,7 +15,7 @@ class RppKamalbazarApp extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return MaterialApp(
-      title: 'राप्रपा कमलबजार-६ प्रवास सम्पर्क समिति',
+      title: 'राप्रपा कमलबजार-६',
       debugShowCheckedModeBanner: false,
       theme: ThemeData(
         useMaterial3: true,
@@ -48,14 +48,14 @@ class RppWelcomeHomeScreen extends StatelessWidget {
         child: SafeArea(
           child: Center(
             child: SingleChildScrollView(
-              padding: const EdgeInsets.all(20.0),
+              padding: const EdgeInsets.all(16.0),
               child: Column(
                 mainAxisAlignment: MainAxisAlignment.center,
                 children: [
-                  // पार्टी अभिवादन ब्याच
+                  // जय राष्ट्रवाद ब्याज
                   Container(
                     padding: const EdgeInsets.symmetric(
-                      horizontal: 18,
+                      horizontal: 24,
                       vertical: 8,
                     ),
                     decoration: BoxDecoration(
@@ -73,32 +73,63 @@ class RppWelcomeHomeScreen extends StatelessWidget {
                   ),
                   const SizedBox(height: 20),
 
-                  // मुख्य समिति कार्ड
+                  // मुख्य परिचय कार्ड (तपाईंको नमुना डिजाइन अनुसार)
                   Card(
                     elevation: 3,
+                    color: Colors.white,
                     shape: RoundedRectangleBorder(
                       borderRadius: BorderRadius.circular(16),
                       side: const BorderSide(
                         color: RppKamalbazarApp.primaryNavy,
-                        width: 1.5,
+                        width: 1.8,
                       ),
                     ),
                     child: Padding(
-                      padding: const EdgeInsets.all(20.0),
+                      padding: const EdgeInsets.symmetric(
+                        horizontal: 14.0,
+                        vertical: 18.0,
+                      ),
                       child: Column(
                         children: [
-                          Text(
-                            'राष्ट्रिय प्रजातन्त्र पार्टी (राप्रपा)',
-                            textAlign: TextAlign.center,
-                            style: Theme.of(context)
-                                .textTheme
-                                .headlineSmall
-                                ?.copyWith(
-                                  color: RppKamalbazarApp.primaryNavy,
-                                  fontWeight: FontWeight.bold,
+                          // बायाँ झण्डा + बीचमा पार्टीको नाम + दायाँ हलो चिन्ह
+                          Row(
+                            crossAxisAlignment: CrossAxisAlignment.center,
+                            children: [
+                              // बायाँपट्टि राप्रपाको झण्डा
+                              Image.asset(
+                                'assets/images/rpp_flag.png',
+                                width: 62,
+                                height: 42,
+                                fit: BoxFit.contain,
+                              ),
+                              const SizedBox(width: 8),
+
+                              // बीचमा पार्टीको नाम
+                              const Expanded(
+                                child: Text(
+                                  'राष्ट्रिय प्रजातन्त्र पार्टी (राप्रपा)',
+                                  textAlign: TextAlign.center,
+                                  style: TextStyle(
+                                    color: RppKamalbazarApp.primaryNavy,
+                                    fontWeight: FontWeight.bold,
+                                    fontSize: 16.5,
+                                  ),
                                 ),
+                              ),
+                              const SizedBox(width: 8),
+
+                              // दायाँपट्टि चुनाव चिन्ह हलो
+                              Image.asset(
+                                'assets/images/rpp_halo.png.jpg',
+                                width: 46,
+                                height: 46,
+                                fit: BoxFit.contain,
+                              ),
+                            ],
                           ),
-                          const SizedBox(height: 8),
+                          const SizedBox(height: 12),
+
+                          // समितिको नाम
                           Text(
                             'कमलबजार नगरपालिका वडा नं. ६ प्रवास सम्पर्क समिति',
                             textAlign: TextAlign.center,
@@ -107,15 +138,17 @@ class RppWelcomeHomeScreen extends StatelessWidget {
                                 .titleMedium
                                 ?.copyWith(
                                   color: RppKamalbazarApp.primaryRed,
-                                  fontWeight: FontWeight.w600,
+                                  fontWeight: FontWeight.bold,
                                 ),
                           ),
-                          const Divider(height: 28, thickness: 1),
+                          const Divider(height: 24, thickness: 1),
+
+                          // परिचय विवरण
                           const Text(
                             'देश तथा विदेशमा रहनुभएका सम्पूर्ण राष्ट्रवादी सदस्यहरूबीच निरन्तर सम्पर्क, डिजिटल सदस्यता परिचयपत्र, पारदर्शी मासिक योगदान र मानवीय सहायताको आधिकारिक डिजिटल मञ्च।',
                             textAlign: TextAlign.center,
                             style: TextStyle(
-                              fontSize: 14.5,
+                              fontSize: 15,
                               height: 1.5,
                               color: Colors.black87,
                             ),
