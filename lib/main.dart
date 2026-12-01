@@ -59,7 +59,7 @@ class _MenuItem {
 
 class _CommunityPost {
   final String author;
-  final String role;
+  final String location;
   final String time;
   final String content;
   final String mediaType;
@@ -70,7 +70,7 @@ class _CommunityPost {
 
   _CommunityPost({
     required this.author,
-    required this.role,
+    required this.location,
     required this.time,
     required this.content,
     required this.mediaType,
@@ -382,14 +382,17 @@ class _CommunityForumScreenState extends State<CommunityForumScreen> {
   final TextEditingController _textController = TextEditingController();
   final ImagePicker _picker = ImagePicker();
 
+  String _memberName = 'समिति सदस्य';
   String _selectedMediaType = 'text';
   String _pickedFilePath = '';
   String _pickedFileName = '';
+  String _selectedLocation = 'कमलबजार-६ प्रवास समिति';
+  bool _hasInput = false;
 
   final List _posts = [
     _CommunityPost(
       author: 'प्रवास सम्पर्क समिति',
-      role: 'आधिकारिक सूचना',
+      location: 'कमलबजार-६, अछाम',
       time: 'अहिले भर्खरै',
       content:
           'जय राष्ट्रवाद ! देश तथा विदेशमा रहनुभएका कमलबजार-६ का सम्पूर्ण सदस्यहरूले यहाँ आफ्ना मनका विचार, ग्यालरीका तस्बिर तथा सर्टदेखि ५ मिनेटसम्मका भिडियोहरू साझा गर्न सक्नुहुनेछ।',
@@ -397,6 +400,64 @@ class _CommunityForumScreenState extends State<CommunityForumScreen> {
       likes: 12,
     ),
   ];
+
+  @override
+  void initState() {
+    super.initState();
+    _textController.addListener(() {
+      final bool active =
+          _textController.text.trim().isNotEmpty || _pickedFilePath.isNotEmpty;
+      if (active != _hasInput) {
+        setState(() {
+          _hasInput = active;
+        });
+      }
+    });
+  }
+
+  void _editMemberNameDialog() {
+    final TextEditingController nameCtrl =
+        TextEditingController(text: _memberName);
+    showDialog(
+      context: context,
+      builder: (ctx) {
+        return AlertDialog(
+          title: const Text(
+            'सदस्यको नाम राख्नुहोस्',
+            style: TextStyle(fontSize: 17, fontWeight: FontWeight.bold),
+          ),
+          content: TextField(
+            controller: nameCtrl,
+            decoration: const InputDecoration(
+              hintText: 'तपाईंको पूरा नाम लेख्नुहोस्...',
+              border: OutlineInputBorder(),
+            ),
+          ),
+          actions: [
+            TextButton(
+              onPressed: () => Navigator.pop(ctx),
+              child: const Text('रद्द'),
+            ),
+            ElevatedButton(
+              onPressed: () {
+                if (nameCtrl.text.trim().isNotEmpty) {
+                  setState(() {
+                    _memberName = nameCtrl.text.trim();
+                  });
+                }
+                Navigator.pop(ctx);
+              },
+              style: ElevatedButton.styleFrom(
+                backgroundColor: RppKamalbazarApp.primaryNavy,
+                foregroundColor: Colors.white,
+              ),
+              child: const Text('सेभ गर्नुहोस्'),
+            ),
+          ],
+        );
+      },
+    );
+  }
 
   Future _pickImageFromGallery() async {
     try {
@@ -409,6 +470,7 @@ class _CommunityForumScreenState extends State<CommunityForumScreen> {
           _selectedMediaType = 'photo';
           _pickedFilePath = image.path;
           _pickedFileName = image.name;
+          _hasInput = true;
         });
       }
     } catch (e) {
@@ -432,6 +494,7 @@ class _CommunityForumScreenState extends State<CommunityForumScreen> {
           _selectedMediaType = 'video';
           _pickedFilePath = video.path;
           _pickedFileName = video.name;
+          _hasInput = true;
         });
       }
     } catch (e) {
@@ -444,31 +507,74 @@ class _CommunityForumScreenState extends State<CommunityForumScreen> {
     }
   }
 
+  void _pickLocationDialog() {
+    showModalBottomSheet(
+      context: context,
+      shape: const RoundedRectangleBorder(
+        borderRadius: BorderRadius.vertical(top: Radius.circular(18)),
+      ),
+      builder: (ctx) {
+        final List locations = [
+          'कमलबजार-६, अछाम',
+          'भारत प्रवास (बेङ्गलोर / मुम्बई / दिल्ली)',
+          'खाडी तथा मलेसिया प्रवास',
+          'युरोप / अमेरिका / अष्ट्रेलिया प्रवास',
+          'काठमाडौं, नेपाल',
+        ];
+        return Padding(
+          padding: const EdgeInsets.symmetric(vertical: 14, horizontal: 16),
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              const Text(
+                'आफ्नो स्थान छान्नुहोस्',
+                style: TextStyle(
+                  fontWeight: FontWeight.bold,
+                  fontSize: 16,
+                  color: RppKamalbazarApp.primaryNavy,
+                ),
+              ),
+              const SizedBox(height: 8),
+              ...locations.map((loc) {
+                return ListTile(
+                  leading: const Icon(Icons.location_on_rounded,
+                      color: RppKamalbazarApp.primaryRed),
+                  title: Text(loc.toString()),
+                  onTap: () {
+                    setState(() {
+                      _selectedLocation = loc.toString();
+                    });
+                    Navigator.pop(ctx);
+                  },
+                );
+              }),
+            ],
+          ),
+        );
+      },
+    );
+  }
+
   void _clearSelectedMedia() {
     setState(() {
       _selectedMediaType = 'text';
       _pickedFilePath = '';
       _pickedFileName = '';
+      _hasInput = _textController.text.trim().isNotEmpty;
     });
   }
 
   void _publishPost() {
     final String text = _textController.text.trim();
-    if (text.isEmpty && _selectedMediaType == 'text') {
-      ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(
-          content: Text('कृपया पहिले केही लेख्नुहोस् वा ग्यालरीबाट फोटो/भिडियो छान्नुहोस्।'),
-        ),
-      );
-      return;
-    }
+    if (text.isEmpty && _pickedFilePath.isEmpty) return;
 
     setState(() {
       _posts.insert(
         0,
         _CommunityPost(
-          author: 'समिति सदस्य',
-          role: 'कमलबजार-६ प्रवास समिति',
+          author: _memberName,
+          location: _selectedLocation,
           time: 'भर्खरै',
           content: text,
           mediaType: _selectedMediaType,
@@ -482,8 +588,10 @@ class _CommunityForumScreenState extends State<CommunityForumScreen> {
       _selectedMediaType = 'text';
       _pickedFilePath = '';
       _pickedFileName = '';
+      _hasInput = false;
     });
 
+    FocusScope.of(context).unfocus();
     ScaffoldMessenger.of(context).showSnackBar(
       const SnackBar(
         content: Text('तपाईंको पोस्ट सफलतापूर्वक प्रकाशित भयो !'),
@@ -501,88 +609,157 @@ class _CommunityForumScreenState extends State<CommunityForumScreen> {
   Widget build(BuildContext context) {
     return Scaffold(
       appBar: AppBar(
-        title: const Text('समुदाय मञ्च (पोस्ट / भिडियो)'),
-        backgroundColor: RppKamalbazarApp.primaryRed,
+        leading: IconButton(
+          icon: const Icon(Icons.close_rounded, size: 26),
+          onPressed: () => Navigator.pop(context),
+        ),
+        title: const Text(
+          'नयाँ पोस्ट',
+          style: TextStyle(fontWeight: FontWeight.bold),
+        ),
+        backgroundColor: Colors.white,
+        foregroundColor: Colors.black87,
+        elevation: 0.8,
+        actions: [
+          Padding(
+            padding: const EdgeInsets.only(right: 12, top: 8, bottom: 8),
+            child: ElevatedButton(
+              onPressed: _hasInput ? _publishPost : null,
+              style: ElevatedButton.styleFrom(
+                backgroundColor: RppKamalbazarApp.primaryNavy,
+                foregroundColor: Colors.white,
+                disabledBackgroundColor: Colors.grey.shade300,
+                disabledForegroundColor: Colors.grey.shade600,
+                elevation: 0,
+                shape: RoundedRectangleBorder(
+                  borderRadius: BorderRadius.circular(10),
+                ),
+              ),
+              child: const Text(
+                'पोस्ट',
+                style: TextStyle(fontWeight: FontWeight.bold),
+              ),
+            ),
+          ),
+        ],
       ),
       body: RppFlagBackground(
         child: ListView(
           padding: const EdgeInsets.all(14.0),
           children: [
-            // एउटै बक्समा लेख्ने, ग्यालरीबाट तस्बिर र ५ मिनेटसम्मको भिडियो छान्ने व्यवस्था
             Card(
-              elevation: 3,
-              color: Colors.white,
+              elevation: 2.5,
+              color: Colors.white.withValues(alpha: 0.96),
               shape: RoundedRectangleBorder(
                 borderRadius: BorderRadius.circular(16),
-                side: const BorderSide(
-                  color: RppKamalbazarApp.primaryNavy,
-                  width: 1.5,
-                ),
               ),
               child: Padding(
                 padding: const EdgeInsets.all(14.0),
                 child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.stretch,
+                  crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
-                    const Text(
-                      'आफ्नो मनको कुरा, तस्बिर वा भिडियो साझा गर्नुहोस्',
-                      style: TextStyle(
-                        fontWeight: FontWeight.bold,
-                        fontSize: 15.5,
-                        color: RppKamalbazarApp.primaryNavy,
-                      ),
-                    ),
-                    const SizedBox(height: 10),
-                    TextField(
-                      controller: _textController,
-                      maxLines: 3,
-                      decoration: InputDecoration(
-                        hintText: 'तपाईंको मनमा लागेको कुरा यहाँ लेख्नुहोस्...',
-                        border: OutlineInputBorder(
-                          borderRadius: BorderRadius.circular(12),
-                        ),
-                        filled: true,
-                        fillColor: Colors.grey.shade50,
-                      ),
-                    ),
-                    const SizedBox(height: 10),
                     Row(
                       children: [
-                        Expanded(
-                          child: OutlinedButton.icon(
-                            onPressed: _pickImageFromGallery,
-                            icon: const Icon(Icons.photo_library_rounded),
-                            label: const Text('तस्बिर छान्नुहोस्'),
-                            style: OutlinedButton.styleFrom(
-                              foregroundColor: _selectedMediaType == 'photo'
-                                  ? Colors.white
-                                  : RppKamalbazarApp.primaryNavy,
-                              backgroundColor: _selectedMediaType == 'photo'
-                                  ? RppKamalbazarApp.primaryNavy
-                                  : null,
-                            ),
-                          ),
+                        const CircleAvatar(
+                          radius: 23,
+                          backgroundColor: RppKamalbazarApp.primaryNavy,
+                          child: Icon(Icons.person,
+                              color: Colors.white, size: 28),
                         ),
-                        const SizedBox(width: 10),
+                        const SizedBox(width: 12),
                         Expanded(
-                          child: OutlinedButton.icon(
-                            onPressed: _pickVideoFromGallery,
-                            icon: const Icon(Icons.videocam_rounded),
-                            label: const Text('भिडियो (५ मि.)'),
-                            style: OutlinedButton.styleFrom(
-                              foregroundColor: _selectedMediaType == 'video'
-                                  ? Colors.white
-                                  : RppKamalbazarApp.primaryRed,
-                              backgroundColor: _selectedMediaType == 'video'
-                                  ? RppKamalbazarApp.primaryRed
-                                  : null,
-                            ),
+                          child: Column(
+                            crossAxisAlignment: CrossAxisAlignment.start,
+                            children: [
+                              InkWell(
+                                onTap: _editMemberNameDialog,
+                                child: Row(
+                                  mainAxisSize: MainAxisSize.min,
+                                  children: [
+                                    Flexible(
+                                      child: Text(
+                                        _memberName,
+                                        maxLines: 1,
+                                        overflow: TextOverflow.ellipsis,
+                                        style: const TextStyle(
+                                          fontWeight: FontWeight.bold,
+                                          fontSize: 16,
+                                          color: Colors.black87,
+                                        ),
+                                      ),
+                                    ),
+                                    const SizedBox(width: 6),
+                                    const Icon(
+                                      Icons.edit_rounded,
+                                      size: 16,
+                                      color: RppKamalbazarApp.primaryNavy,
+                                    ),
+                                  ],
+                                ),
+                              ),
+                              const SizedBox(height: 3),
+                              Row(
+                                children: [
+                                  Container(
+                                    padding: const EdgeInsets.symmetric(
+                                      horizontal: 8,
+                                      vertical: 2,
+                                    ),
+                                    decoration: BoxDecoration(
+                                      color: Colors.grey.shade200,
+                                      borderRadius: BorderRadius.circular(12),
+                                    ),
+                                    child: const Row(
+                                      mainAxisSize: MainAxisSize.min,
+                                      children: [
+                                        Icon(Icons.public,
+                                            size: 13, color: Colors.black87),
+                                        SizedBox(width: 4),
+                                        Text(
+                                          'सबै सदस्य',
+                                          style: TextStyle(
+                                            fontSize: 11.5,
+                                            fontWeight: FontWeight.w600,
+                                          ),
+                                        ),
+                                      ],
+                                    ),
+                                  ),
+                                  const SizedBox(width: 6),
+                                  Flexible(
+                                    child: Text(
+                                      '• $_selectedLocation',
+                                      maxLines: 1,
+                                      overflow: TextOverflow.ellipsis,
+                                      style: const TextStyle(
+                                        fontSize: 11.5,
+                                        color: Colors.black54,
+                                      ),
+                                    ),
+                                  ),
+                                ],
+                              ),
+                            ],
                           ),
                         ),
                       ],
                     ),
-
-                    // छानिएको वास्तविक तस्बिरको प्रिभ्यू
+                    const SizedBox(height: 14),
+                    TextField(
+                      controller: _textController,
+                      maxLines: 5,
+                      minLines: 4,
+                      style: const TextStyle(fontSize: 17, height: 1.4),
+                      decoration: const InputDecoration(
+                        hintText: 'तपाईंको मनमा के छ ?',
+                        hintStyle: TextStyle(
+                          fontSize: 18,
+                          color: Colors.black45,
+                        ),
+                        border: InputBorder.none,
+                        contentPadding: EdgeInsets.zero,
+                      ),
+                    ),
                     if (_selectedMediaType == 'photo' &&
                         _pickedFilePath.isNotEmpty) ...[
                       const SizedBox(height: 10),
@@ -592,14 +769,14 @@ class _CommunityForumScreenState extends State<CommunityForumScreen> {
                             borderRadius: BorderRadius.circular(12),
                             child: Image.file(
                               File(_pickedFilePath),
-                              height: 190,
+                              height: 200,
                               width: double.infinity,
                               fit: BoxFit.cover,
                             ),
                           ),
                           Positioned(
-                            top: 6,
-                            right: 6,
+                            top: 8,
+                            right: 8,
                             child: CircleAvatar(
                               radius: 16,
                               backgroundColor: Colors.black87,
@@ -614,8 +791,6 @@ class _CommunityForumScreenState extends State<CommunityForumScreen> {
                         ],
                       ),
                     ],
-
-                    // छानिएको भिडियोको जानकारी कार्ड
                     if (_selectedMediaType == 'video' &&
                         _pickedFilePath.isNotEmpty) ...[
                       const SizedBox(height: 10),
@@ -623,7 +798,7 @@ class _CommunityForumScreenState extends State<CommunityForumScreen> {
                         padding: const EdgeInsets.all(12),
                         decoration: BoxDecoration(
                           color: RppKamalbazarApp.primaryRed
-                              .withValues(alpha: 0.1),
+                              .withValues(alpha: 0.08),
                           borderRadius: BorderRadius.circular(12),
                           border: Border.all(
                             color: RppKamalbazarApp.primaryRed,
@@ -633,7 +808,7 @@ class _CommunityForumScreenState extends State<CommunityForumScreen> {
                           children: [
                             const Icon(
                               Icons.video_file_rounded,
-                              size: 34,
+                              size: 32,
                               color: RppKamalbazarApp.primaryRed,
                             ),
                             const SizedBox(width: 10),
@@ -642,7 +817,7 @@ class _CommunityForumScreenState extends State<CommunityForumScreen> {
                                 crossAxisAlignment: CrossAxisAlignment.start,
                                 children: [
                                   const Text(
-                                    'भिडियो संलग्न भयो (अधिकतम ५ मिनेट सीमा)',
+                                    'भिडियो संलग्न भयो (अधिकतम ५ मिनेट)',
                                     style: TextStyle(
                                       fontWeight: FontWeight.bold,
                                       fontSize: 13,
@@ -666,38 +841,54 @@ class _CommunityForumScreenState extends State<CommunityForumScreen> {
                         ),
                       ),
                     ],
-
-                    const SizedBox(height: 12),
-                    ElevatedButton.icon(
-                      onPressed: _publishPost,
-                      icon: const Icon(Icons.send_rounded),
-                      label: const Text(
-                        'पोस्ट प्रकाशित गर्नुहोस्',
-                        style: TextStyle(
-                          fontWeight: FontWeight.bold,
-                          fontSize: 15,
+                    const Divider(height: 24),
+                    Row(
+                      children: [
+                        Expanded(
+                          child: _ActionTileButton(
+                            icon: Icons.photo_library_outlined,
+                            label: 'ग्यालरी',
+                            color: RppKamalbazarApp.primaryNavy,
+                            isSelected: _selectedMediaType == 'photo',
+                            onTap: _pickImageFromGallery,
+                          ),
                         ),
-                      ),
-                      style: ElevatedButton.styleFrom(
-                        backgroundColor: RppKamalbazarApp.primaryNavy,
-                        foregroundColor: Colors.white,
-                        padding: const EdgeInsets.symmetric(vertical: 12),
-                        shape: RoundedRectangleBorder(
-                          borderRadius: BorderRadius.circular(12),
+                        const SizedBox(width: 10),
+                        Expanded(
+                          child: _ActionTileButton(
+                            icon: Icons.videocam_outlined,
+                            label: 'भिडियो (५ मि.)',
+                            color: RppKamalbazarApp.primaryRed,
+                            isSelected: _selectedMediaType == 'video',
+                            onTap: _pickVideoFromGallery,
+                          ),
                         ),
-                      ),
+                        const SizedBox(width: 10),
+                        Expanded(
+                          child: _ActionTileButton(
+                            icon: Icons.location_on_outlined,
+                            label: 'स्थान',
+                            color: Colors.green.shade700,
+                            isSelected: false,
+                            onTap: _pickLocationDialog,
+                          ),
+                        ),
+                      ],
                     ),
                   ],
                 ),
               ),
             ),
             const SizedBox(height: 16),
-            const Text(
-              'समुदायका पछिल्ला पोस्टहरू',
-              style: TextStyle(
-                fontWeight: FontWeight.bold,
-                fontSize: 16,
-                color: RppKamalbazarApp.primaryNavy,
+            const Padding(
+              padding: EdgeInsets.symmetric(horizontal: 4.0),
+              child: Text(
+                'समुदायका पछिल्ला पोस्टहरू',
+                style: TextStyle(
+                  fontWeight: FontWeight.bold,
+                  fontSize: 16,
+                  color: RppKamalbazarApp.primaryNavy,
+                ),
               ),
             ),
             const SizedBox(height: 8),
@@ -705,7 +896,7 @@ class _CommunityForumScreenState extends State<CommunityForumScreen> {
               final _CommunityPost item = post as _CommunityPost;
               return Card(
                 elevation: 2,
-                color: Colors.white,
+                color: Colors.white.withValues(alpha: 0.96),
                 margin: const EdgeInsets.only(bottom: 12),
                 shape: RoundedRectangleBorder(
                   borderRadius: BorderRadius.circular(14),
@@ -734,7 +925,7 @@ class _CommunityForumScreenState extends State<CommunityForumScreen> {
                                   ),
                                 ),
                                 Text(
-                                  '${item.role} • ${item.time}',
+                                  '${item.location} • ${item.time}',
                                   style: const TextStyle(
                                     fontSize: 12,
                                     color: Colors.black54,
@@ -749,7 +940,7 @@ class _CommunityForumScreenState extends State<CommunityForumScreen> {
                         const SizedBox(height: 10),
                         Text(
                           item.content,
-                          style: const TextStyle(fontSize: 14.5, height: 1.45),
+                          style: const TextStyle(fontSize: 15, height: 1.45),
                         ),
                       ],
                       if (item.mediaType == 'photo' &&
@@ -772,7 +963,7 @@ class _CommunityForumScreenState extends State<CommunityForumScreen> {
                           padding: const EdgeInsets.all(14),
                           decoration: BoxDecoration(
                             color: RppKamalbazarApp.primaryRed
-                                .withValues(alpha: 0.1),
+                                .withValues(alpha: 0.08),
                             borderRadius: BorderRadius.circular(12),
                             border: Border.all(
                               color: RppKamalbazarApp.primaryRed,
@@ -845,6 +1036,58 @@ class _CommunityForumScreenState extends State<CommunityForumScreen> {
                 ),
               );
             }),
+          ],
+        ),
+      ),
+    );
+  }
+}
+
+class _ActionTileButton extends StatelessWidget {
+  final IconData icon;
+  final String label;
+  final Color color;
+  final bool isSelected;
+  final VoidCallback onTap;
+
+  const _ActionTileButton({
+    required this.icon,
+    required this.label,
+    required this.color,
+    required this.isSelected,
+    required this.onTap,
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    return InkWell(
+      borderRadius: BorderRadius.circular(12),
+      onTap: onTap,
+      child: Container(
+        padding: const EdgeInsets.symmetric(vertical: 12, horizontal: 6),
+        decoration: BoxDecoration(
+          color: isSelected ? color.withValues(alpha: 0.12) : Colors.grey.shade50,
+          borderRadius: BorderRadius.circular(12),
+          border: Border.all(
+            color: isSelected ? color : Colors.grey.shade300,
+            width: isSelected ? 1.5 : 1,
+          ),
+        ),
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            Icon(icon, color: color, size: 24),
+            const SizedBox(height: 5),
+            Text(
+              label,
+              maxLines: 1,
+              overflow: TextOverflow.ellipsis,
+              style: TextStyle(
+                fontSize: 12.5,
+                fontWeight: FontWeight.w600,
+                color: isSelected ? color : Colors.black87,
+              ),
+            ),
           ],
         ),
       ),
