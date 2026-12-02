@@ -58,6 +58,18 @@ class _MenuItem {
   });
 }
 
+class _PostComment {
+  final String author;
+  final String text;
+  final String time;
+
+  _PostComment({
+    required this.author,
+    required this.text,
+    required this.time,
+  });
+}
+
 class _CommunityPost {
   final String author;
   final String location;
@@ -66,8 +78,12 @@ class _CommunityPost {
   final String mediaType;
   final String filePath;
   final String fileName;
-  int likes;
-  bool isLiked;
+  int supportCount;
+  int loveCount;
+  int prideCount;
+  int clapCount;
+  String userReaction;
+  final List comments;
 
   _CommunityPost({
     required this.author,
@@ -77,9 +93,16 @@ class _CommunityPost {
     required this.mediaType,
     this.filePath = '',
     this.fileName = '',
-    this.likes = 0,
-    this.isLiked = false,
+    this.supportCount = 0,
+    this.loveCount = 0,
+    this.prideCount = 0,
+    this.clapCount = 0,
+    this.userReaction = '',
+    required this.comments,
   });
+
+  int get totalReactions =>
+      supportCount + loveCount + prideCount + clapCount;
 }
 
 class RppWelcomeHomeScreen extends StatelessWidget {
@@ -396,9 +419,19 @@ class _CommunityForumScreenState extends State<CommunityForumScreen> {
       location: 'कमलबजार-६, अछाम',
       time: 'अहिले भर्खरै',
       content:
-          'जय राष्ट्रवाद ! देश तथा विदेशमा रहनुभएका कमलबजार-६ का सम्पूर्ण सदस्यहरूले यहाँ आफ्ना मनका विचार, ग्यालरीका तस्बिर तथा सर्टदेखि ५ मिनेटसम्मका भिडियोहरू साझा गर्न सक्नुहुनेछ।',
+          'जय राष्ट्रवाद ! देश तथा विदेशमा रहनुभएका कमलबजार-६ का सम्पूर्ण सदस्यहरूले यहाँ आफ्ना मनका विचार, ग्यालरीका तस्बिर तथा सर्टदेखि ५ मिनेटसम्मका भिडियोहरू साझा गर्न र टिप्पणी (कमेन्ट) गर्न सक्नुहुनेछ।',
       mediaType: 'text',
-      likes: 12,
+      supportCount: 8,
+      loveCount: 5,
+      prideCount: 4,
+      clapCount: 3,
+      comments: [
+        _PostComment(
+          author: 'समिति सदस्य',
+          text: 'जय राष्ट्रवाद ! यो मञ्चले हामी सबै प्रवासीलाई एउटै सूत्रमा जोडेको छ।',
+          time: 'भर्खरै',
+        ),
+      ],
     ),
   ];
 
@@ -581,8 +614,9 @@ class _CommunityForumScreenState extends State<CommunityForumScreen> {
           mediaType: _selectedMediaType,
           filePath: _pickedFilePath,
           fileName: _pickedFileName,
-          likes: 1,
-          isLiked: true,
+          supportCount: 1,
+          userReaction: 'support',
+          comments: [],
         ),
       );
       _textController.clear();
@@ -597,6 +631,177 @@ class _CommunityForumScreenState extends State<CommunityForumScreen> {
       const SnackBar(
         content: Text('तपाईंको पोस्ट सफलतापूर्वक प्रकाशित भयो !'),
       ),
+    );
+  }
+
+  void _toggleReaction(_CommunityPost item, String reactionType) {
+    setState(() {
+      if (item.userReaction == 'support') item.supportCount--;
+      if (item.userReaction == 'love') item.loveCount--;
+      if (item.userReaction == 'pride') item.prideCount--;
+      if (item.userReaction == 'clap') item.clapCount--;
+
+      if (item.userReaction == reactionType) {
+        item.userReaction = '';
+      } else {
+        item.userReaction = reactionType;
+        if (reactionType == 'support') item.supportCount++;
+        if (reactionType == 'love') item.loveCount++;
+        if (reactionType == 'pride') item.prideCount++;
+        if (reactionType == 'clap') item.clapCount++;
+      }
+    });
+  }
+
+  void _openCommentsSheet(_CommunityPost item) {
+    final TextEditingController commentCtrl = TextEditingController();
+    showModalBottomSheet(
+      context: context,
+      isScrollControlled: true,
+      shape: const RoundedRectangleBorder(
+        borderRadius: BorderRadius.vertical(top: Radius.circular(18)),
+      ),
+      builder: (ctx) {
+        return StatefulBuilder(
+          builder: (context, setModalState) {
+            return Padding(
+              padding: EdgeInsets.only(
+                left: 16,
+                right: 16,
+                top: 14,
+                bottom: MediaQuery.of(context).viewInsets.bottom + 14,
+              ),
+              child: Column(
+                mainAxisSize: MainAxisSize.min,
+                crossAxisAlignment: CrossAxisAlignment.stretch,
+                children: [
+                  Row(
+                    mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                    children: [
+                      Text(
+                        'कमेन्टहरू (${item.comments.length})',
+                        style: const TextStyle(
+                          fontWeight: FontWeight.bold,
+                          fontSize: 16,
+                          color: RppKamalbazarApp.primaryNavy,
+                        ),
+                      ),
+                      IconButton(
+                        icon: const Icon(Icons.close),
+                        onPressed: () => Navigator.pop(ctx),
+                      ),
+                    ],
+                  ),
+                  const Divider(),
+                  if (item.comments.isEmpty)
+                    const Padding(
+                      padding: EdgeInsets.symmetric(vertical: 24),
+                      child: Text(
+                        'अहिलेसम्म कुनै कमेन्ट छैन। पहिलो कमेन्ट लेख्नुहोस् !',
+                        textAlign: TextAlign.center,
+                        style: TextStyle(color: Colors.black54),
+                      ),
+                    )
+                  else
+                    ConstrainedBox(
+                      constraints: const BoxConstraints(maxHeight: 260),
+                      child: ListView.builder(
+                        shrinkWrap: true,
+                        itemCount: item.comments.length,
+                        itemBuilder: (_, idx) {
+                          final _PostComment c =
+                              item.comments[idx] as _PostComment;
+                          return Container(
+                            margin: const EdgeInsets.only(bottom: 10),
+                            padding: const EdgeInsets.all(10),
+                            decoration: BoxDecoration(
+                              color: Colors.grey.shade100,
+                              borderRadius: BorderRadius.circular(12),
+                            ),
+                            child: Column(
+                              crossAxisAlignment: CrossAxisAlignment.start,
+                              children: [
+                                Row(
+                                  mainAxisAlignment:
+                                      MainAxisAlignment.spaceBetween,
+                                  children: [
+                                    Text(
+                                      c.author,
+                                      style: const TextStyle(
+                                        fontWeight: FontWeight.bold,
+                                        fontSize: 13,
+                                        color: RppKamalbazarApp.primaryNavy,
+                                      ),
+                                    ),
+                                    Text(
+                                      c.time,
+                                      style: const TextStyle(
+                                        fontSize: 11,
+                                        color: Colors.black45,
+                                      ),
+                                    ),
+                                  ],
+                                ),
+                                const SizedBox(height: 4),
+                                Text(
+                                  c.text,
+                                  style: const TextStyle(fontSize: 14),
+                                ),
+                              ],
+                            ),
+                          );
+                        },
+                      ),
+                    ),
+                  const SizedBox(height: 10),
+                  Row(
+                    children: [
+                      Expanded(
+                        child: TextField(
+                          controller: commentCtrl,
+                          decoration: InputDecoration(
+                            hintText: 'तपाईंको कमेन्ट लेख्नुहोस्...',
+                            border: OutlineInputBorder(
+                              borderRadius: BorderRadius.circular(24),
+                            ),
+                            contentPadding: const EdgeInsets.symmetric(
+                              horizontal: 16,
+                              vertical: 10,
+                            ),
+                          ),
+                        ),
+                      ),
+                      const SizedBox(width: 8),
+                      CircleAvatar(
+                        backgroundColor: RppKamalbazarApp.primaryNavy,
+                        child: IconButton(
+                          icon: const Icon(Icons.send_rounded,
+                              color: Colors.white, size: 20),
+                          onPressed: () {
+                            final String cText = commentCtrl.text.trim();
+                            if (cText.isEmpty) return;
+                            setState(() {
+                              item.comments.add(
+                                _PostComment(
+                                  author: _memberName,
+                                  text: cText,
+                                  time: 'भर्खरै',
+                                ),
+                              );
+                            });
+                            setModalState(() {});
+                            commentCtrl.clear();
+                          },
+                        ),
+                      ),
+                    ],
+                  ),
+                ],
+              ),
+            );
+          },
+        );
+      },
     );
   }
 
@@ -748,8 +953,8 @@ class _CommunityForumScreenState extends State<CommunityForumScreen> {
                     const SizedBox(height: 14),
                     TextField(
                       controller: _textController,
-                      maxLines: 5,
-                      minLines: 4,
+                      maxLines: 4,
+                      minLines: 3,
                       style: const TextStyle(fontSize: 17, height: 1.4),
                       decoration: const InputDecoration(
                         hintText: 'तपाईंको मनमा के छ ?',
@@ -940,33 +1145,83 @@ class _CommunityForumScreenState extends State<CommunityForumScreen> {
                           filePath: item.filePath,
                         ),
                       ],
-                      const Divider(height: 20),
-                      InkWell(
-                        onTap: () {
-                          setState(() {
-                            item.isLiked = !item.isLiked;
-                            item.likes += item.isLiked ? 1 : -1;
-                          });
-                        },
-                        child: Row(
-                          mainAxisSize: MainAxisSize.min,
-                          children: [
-                            Icon(
-                              item.isLiked
-                                  ? Icons.favorite_rounded
-                                  : Icons.favorite_border_rounded,
-                              color: RppKamalbazarApp.primaryRed,
-                              size: 20,
+                      const SizedBox(height: 10),
+                      // रियाक्सन र कमेन्टको कुल संख्या देखाउने सानो पट्टी
+                      Row(
+                        mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                        children: [
+                          Text(
+                            '👍 ${item.supportCount}  ❤️ ${item.loveCount}  🇳🇵 ${item.prideCount}  👏 ${item.clapCount}',
+                            style: const TextStyle(
+                              fontSize: 12.5,
+                              color: Colors.black54,
                             ),
-                            const SizedBox(width: 6),
-                            Text(
-                              'समर्थन (${item.likes})',
+                          ),
+                          InkWell(
+                            onTap: () => _openCommentsSheet(item),
+                            child: Text(
+                              '${item.comments.length} कमेन्ट',
                               style: const TextStyle(
+                                fontSize: 12.5,
                                 fontWeight: FontWeight.w600,
-                                fontSize: 13,
+                                color: Colors.black54,
                               ),
                             ),
-                          ],
+                          ),
+                        ],
+                      ),
+                      const Divider(height: 16),
+                      // बहु-रियाक्सन छान्ने पट्टी
+                      Row(
+                        mainAxisAlignment: MainAxisAlignment.spaceAround,
+                        children: [
+                          _ReactionChip(
+                            emoji: '👍',
+                            label: 'समर्थन',
+                            isSelected: item.userReaction == 'support',
+                            onTap: () => _toggleReaction(item, 'support'),
+                          ),
+                          _ReactionChip(
+                            emoji: '❤️',
+                            label: 'माया',
+                            isSelected: item.userReaction == 'love',
+                            onTap: () => _toggleReaction(item, 'love'),
+                          ),
+                          _ReactionChip(
+                            emoji: '🇳🇵',
+                            label: 'गर्व',
+                            isSelected: item.userReaction == 'pride',
+                            onTap: () => _toggleReaction(item, 'pride'),
+                          ),
+                          _ReactionChip(
+                            emoji: '👏',
+                            label: 'हौसला',
+                            isSelected: item.userReaction == 'clap',
+                            onTap: () => _toggleReaction(item, 'clap'),
+                          ),
+                        ],
+                      ),
+                      const SizedBox(height: 8),
+                      // कमेन्ट गर्ने बटन
+                      SizedBox(
+                        width: double.infinity,
+                        child: OutlinedButton.icon(
+                          onPressed: () => _openCommentsSheet(item),
+                          icon: const Icon(Icons.comment_outlined, size: 18),
+                          label: Text(
+                            'कमेन्ट गर्नुहोस् (${item.comments.length})',
+                            style: const TextStyle(fontWeight: FontWeight.w600),
+                          ),
+                          style: OutlinedButton.styleFrom(
+                            foregroundColor: RppKamalbazarApp.primaryNavy,
+                            side: BorderSide(
+                              color: RppKamalbazarApp.primaryNavy
+                                  .withValues(alpha: 0.35),
+                            ),
+                            shape: RoundedRectangleBorder(
+                              borderRadius: BorderRadius.circular(10),
+                            ),
+                          ),
                         ),
                       ),
                     ],
@@ -974,6 +1229,59 @@ class _CommunityForumScreenState extends State<CommunityForumScreen> {
                 ),
               );
             }),
+          ],
+        ),
+      ),
+    );
+  }
+}
+
+class _ReactionChip extends StatelessWidget {
+  final String emoji;
+  final String label;
+  final bool isSelected;
+  final VoidCallback onTap;
+
+  const _ReactionChip({
+    required this.emoji,
+    required this.label,
+    required this.isSelected,
+    required this.onTap,
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    return InkWell(
+      borderRadius: BorderRadius.circular(20),
+      onTap: onTap,
+      child: Container(
+        padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
+        decoration: BoxDecoration(
+          color: isSelected
+              ? RppKamalbazarApp.primaryRed.withValues(alpha: 0.12)
+              : Colors.grey.shade100,
+          borderRadius: BorderRadius.circular(20),
+          border: Border.all(
+            color: isSelected
+                ? RppKamalbazarApp.primaryRed
+                : Colors.grey.shade300,
+          ),
+        ),
+        child: Row(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            Text(emoji, style: const TextStyle(fontSize: 14)),
+            const SizedBox(width: 4),
+            Text(
+              label,
+              style: TextStyle(
+                fontSize: 12,
+                fontWeight: isSelected ? FontWeight.bold : FontWeight.w500,
+                color: isSelected
+                    ? RppKamalbazarApp.primaryRed
+                    : Colors.black87,
+              ),
+            ),
           ],
         ),
       ),
